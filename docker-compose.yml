@@ -1,0 +1,78 @@
+version: '3'
+
+volumes:
+  mysql-data:
+
+services:
+  restaurant-management:      
+    build: ./docker/php       #path to Dockerfile
+    container_name: restaurant-management  
+    ports:
+      - "8085:80"
+    volumes:
+      - ./backend:/var/www/html:cached
+      - ./docker/php/php.ini:/usr/local/etc/php/php.ini    #path to php.ini
+      - ./docker/httpd_security.conf:/etc/apache2/conf-available/security.conf   #path to httpd_security.conf 
+    working_dir: /var/www/html
+    environment:
+      APP_ENV: local
+    depends_on:
+      - restaurant-mysql    #run restaurant-mysql after run restaurant-management
+    restart: always
+
+  restaurant-mysql:
+    container_name: restaurant-mysql
+    image: "mysql:5.7.43"
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: pass
+      MYSQL_DATABASE: restaurant
+      # MYSQL_USER: root
+      MYSQL_PASSWORD: pass
+      MYSQL_ALLOW_EMPTY_PASSWORD: 1
+
+  restaurant-phpmyadmin:
+    container_name: restaurant-phpmyadmin
+    image: phpmyadmin/phpmyadmin
+    depends_on:
+      - restaurant-mysql
+    ports:
+      - "8086:80"
+    environment:
+      PMA_HOST: restaurant-mysql
+      MYSQL_ROOT_PASSWORD: pass
+
+  restaurant-frontend:
+    container_name: restaurant-frontend
+    build: 
+      context: ./frontend
+      dockerfile: ../docker/node/Dockerfile
+    working_dir: /app
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      -  /app/node_modules
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    restart: always
+      
+
+      
+
+
+
+
+
+
+
+
+
+
+
+# composer 2.8.8
+# php -v 8.2.12
+# mysqld --version 10.4.32
+# laravel 11
